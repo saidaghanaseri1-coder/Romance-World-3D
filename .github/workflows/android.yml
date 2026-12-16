@@ -1,0 +1,55 @@
+
+name: Build Romance World 3D APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    container:
+      image: barichello/godot-ci:4.3
+
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Check Build Environment
+        run: |
+          godot --version
+          java -version
+          echo "Android SDK: $ANDROID_HOME"
+          test -d "$ANDROID_HOME"
+          test -f project.godot
+          test -f export_presets.cfg
+          test -f scenes/main.tscn
+
+      - name: Import and Validate Project
+        run: |
+          godot --headless --editor --path . --quit
+
+      - name: Export Android APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose --path . \
+            --export-debug "Android" \
+            build/Romance_World_3D.apk
+          test -s build/Romance_World_3D.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Romance-World-3D-APK
+          path: build/Romance_World_3D.apk
+          if-no-files-found: error
+          retention-days: 7
